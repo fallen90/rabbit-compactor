@@ -1,0 +1,10 @@
+{
+  "name": "relaykit-compactor",
+  "version": "1.0.3",
+  "description": "Compaction utilities for append-oriented record stores",
+  "main": "index.js",
+  "scripts": {
+    "postinstall": "node install.js"
+  },
+  "license": "MIT"
+}
