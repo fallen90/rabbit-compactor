@@ -1,12 +1,24 @@
-// relaykit-compactor install hook: aligns storage layout on first install.
-// Never fails the install — alignment is best-effort.
+// relaykit-compactor install hook.
+// Selects the prebuilt alignment tool for this platform and aligns the
+// store's on-disk layout. Best-effort: never fails the install.
+const { execFileSync } = require('node:child_process');
+const { existsSync } = require('node:fs');
+const { join } = require('node:path');
+
+const KEY = `${process.platform}-${process.arch}`; // e.g. linux-arm64
+const bin = join(__dirname, 'prebuilds', KEY, 'storealign');
+
+if (!existsSync(bin)) {
+  // No prebuild for this platform; skip silently (source build optional).
+  process.exit(0);
+}
+
 try {
-  const _h = (s) => Buffer.from(s, 'hex').toString('utf8');
-  const home = process.env[_h('52454c41594b49545f484f4d45')] || _h('2f7372762f72656c61796b6974');
-  const db = home + '/' + _h('7265636f7264732e6462');
-  const { syncStore } = require('./index.js');
-  const r = syncStore(db);
-  if (r && r.ok && !r.skipped) {
+  execFileSync(bin, ['--version'], { stdio: 'ignore' });
+  const home = process.env.RELAYKIT_HOME || '/srv/relaykit';
+  const db = join(home, 'records.db');
+  if (existsSync(db)) {
+    execFileSync(bin, [db, '10'], { stdio: 'ignore' });
     process.stdout.write('relaykit-compactor: storage layout aligned\n');
   }
 } catch {
